@@ -60,7 +60,7 @@ jobs:
         run: npm install --global html-validate@11.21.1
 
       - name: Validate HTML
-        run: html-validate "index.html" "projects/**/*.html"
+        run: html-validate "index.html" "methodology/index.html" "projects/**/*.html"
 
   links:
     runs-on: ubuntu-latest
@@ -87,5 +87,6 @@ jobs:
             --config lychee.toml
             --no-progress
             'index.html'
+            'methodology/index.html'
             'projects/**/*.html'
           fail: true

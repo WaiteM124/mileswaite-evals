@@ -22,6 +22,8 @@ function inputs(): Record<string, string> {
   const pages: Record<string, string> = {
     main: resolve(root, 'index.html'),
   };
+  const methodology = resolve(root, 'methodology/index.html');
+  if (existsSync(methodology)) pages.methodology = methodology;
   const dir = resolve(root, 'projects');
   if (!existsSync(dir)) return pages;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -41,6 +43,7 @@ function watchProjects(): Plugin {
         ready = true;
       });
       server.watcher.add(resolve(root, 'projects'));
+      server.watcher.add(resolve(root, 'evaluation-methodology.md'));
       const regen = (file: string) => {
         if (!ready || !file.endsWith('.md')) return;
         generatePages();
