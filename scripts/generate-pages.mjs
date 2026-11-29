@@ -224,7 +224,16 @@ function siteHeader(projects, currentSlug) {
       </header>`;
 }
 
-function documentPage({ title, description, ogType, shellClass, currentSlug, projects, main }) {
+function documentPage({
+  title,
+  description,
+  ogType,
+  shellClass,
+  currentSlug,
+  projects,
+  main,
+  script = '/src/case-study.ts',
+}) {
   return `<!-- Generated from projects/*.md by scripts/generate-pages.mjs. Do not edit by hand. -->
 ${head({ title, description, ogType })}
   <body>
@@ -235,7 +244,7 @@ ${siteHeader(projects, currentSlug)}
 ${main}
       </main>
     </div>
-    <script type="module" src="/src/case-study.ts"></script>
+    <script type="module" src="${script}"></script>
   </body>
 </html>
 `;
@@ -252,9 +261,11 @@ function homePage(projects) {
     )
     .join('\n');
   const main = `        <section class="hero" aria-labelledby="hero-name">
+          <div class="hero-visual" data-hero="" aria-hidden="true"></div>
           <h1 id="hero-name">Miles Waite</h1>
           <p class="role">Evals</p>
           <p class="intro">${escapeHtml(INTRO)}</p>
+          <a class="link cta" href="#projects">View evaluations</a>
         </section>
         <section class="section" id="projects" aria-labelledby="projects-heading">
           <h2 id="projects-heading">Projects</h2>
@@ -270,6 +281,7 @@ ${items}
     currentSlug: '',
     projects,
     main,
+    script: '/src/home.ts',
   });
 }
 
