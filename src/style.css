@@ -91,6 +91,16 @@ ul {
   letter-spacing: 0.01em;
 }
 
+a.brand,
+a.brand:hover,
+a.brand:visited {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
 .site-nav {
   display: flex;
   flex-wrap: wrap;

@@ -258,8 +258,6 @@ function loadMethodology() {
   if (!description) throw new Error(`${METHODOLOGY_SOURCE}: needs an opening paragraph`);
   return {
     title,
-    nav: title,
-    href: METHODOLOGY_HREF,
     description,
     html: renderMarkdown(METHODOLOGY_SOURCE, markdown),
   };
@@ -345,19 +343,14 @@ function themeButton() {
     </script>`;
 }
 
-function siteHeader(projects, current, methodology) {
-  const links = [
-    `<a class="link" href="/"${current === 'home' ? ' aria-current="page"' : ''}>Home</a>`,
-    ...projects.map((project) => {
-      const active = current === project.slug ? ' aria-current="page"' : '';
-      return `<a class="link" href="/projects/${project.slug}/"${active}>${escapeHtml(navLabel(project, projects))}</a>`;
-    }),
-    `<a class="link" href="${methodology.href}"${current === 'methodology' ? ' aria-current="page"' : ''}>${escapeHtml(methodology.nav)}</a>`,
-  ];
+function siteHeader(current) {
+  const projectsCurrent = current === 'home' ? ' aria-current="page"' : '';
+  const methodologyCurrent = current === 'methodology' ? ' aria-current="page"' : '';
   return `      <header class="site-header">
-        <p class="brand">Miles Waite</p>
+        <a class="brand" href="/">Miles Waite</a>
         <nav class="site-nav" aria-label="Primary">
-          ${links.join('\n          ')}
+          <a class="link" href="/#projects"${projectsCurrent}>Projects</a>
+          <a class="link" href="${METHODOLOGY_HREF}"${methodologyCurrent}>Methodology</a>
         </nav>
       </header>`;
 }
@@ -368,8 +361,6 @@ function documentPage({
   ogType,
   shellClass,
   current,
-  projects,
-  methodology,
   main,
   script = '/src/case-study.ts',
 }) {
@@ -378,7 +369,7 @@ ${head({ title, description, ogType })}
   <body>
 ${themeButton()}
     <div class="${shellClass}">
-${siteHeader(projects, current, methodology)}
+${siteHeader(current)}
       <main>
 ${main}
       </main>
@@ -389,7 +380,7 @@ ${main}
 `;
 }
 
-function homePage(projects, methodology) {
+function homePage(projects) {
   const items = projects
     .map(
       (project) => `          <article class="work-item">
@@ -430,14 +421,12 @@ ${items}
     ogType: 'website',
     shellClass: 'shell',
     current: 'home',
-    projects,
-    methodology,
     main,
     script: '/src/home.ts',
   });
 }
 
-function projectPage(project, projects, methodology) {
+function projectPage(project, projects) {
   const title = `${project.title} — ${SITE_TITLE}`;
   const main = `        <p class="return">
           <a class="link" href="/#projects">Back to projects</a>
@@ -454,13 +443,11 @@ ${withPageExtras(project, projects)}
     ogType: 'article',
     shellClass: 'shell article-shell',
     current: project.slug,
-    projects,
-    methodology,
     main,
   });
 }
 
-function methodologyPage(methodology, projects) {
+function methodologyPage(methodology) {
   const title = `${methodology.title} — ${SITE_TITLE}`;
   const main = `        <p class="return">
           <a class="link" href="/">Home</a>
@@ -477,8 +464,6 @@ ${methodology.html}
     ogType: 'article',
     shellClass: 'shell article-shell',
     current: 'methodology',
-    projects,
-    methodology,
     main,
   });
 }
@@ -488,15 +473,15 @@ function generatePages() {
   linkRelated(projects);
   const methodology = loadMethodology();
   removeStale(new Set(projects.map((project) => project.slug)));
-  writeFileSync(join(root, 'index.html'), homePage(projects, methodology));
+  writeFileSync(join(root, 'index.html'), homePage(projects));
   for (const project of projects) {
     const dir = join(projectsDir, project.slug);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'index.html'), projectPage(project, projects, methodology));
+    writeFileSync(join(dir, 'index.html'), projectPage(project, projects));
   }
   const methodologyDir = join(root, 'methodology');
   mkdirSync(methodologyDir, { recursive: true });
-  writeFileSync(join(methodologyDir, 'index.html'), methodologyPage(methodology, projects));
+  writeFileSync(join(methodologyDir, 'index.html'), methodologyPage(methodology));
   console.log(
     `Generated home, ${projects.length} project page${projects.length === 1 ? '' : 's'}, and methodology.`,
   );
