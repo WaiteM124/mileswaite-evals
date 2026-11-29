@@ -1,0 +1,106 @@
+<!-- Generated from projects/*.md by scripts/generate-pages.mjs. Do not edit by hand. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AP Automation: GL coding for invoice lines — Miles Waite - Evals</title>
+    <meta
+      name="description"
+      content="A governed, model-agnostic agentic system that suggests general-ledger (GL) coding for accounts-payable invoice lines. It auto-posts a coding only when several independent checks agree; everything else is routed to human review. Every decision is written to a hash-chained, tamper-evident audit trail."
+    />
+    <meta name="author" content="Miles Waite" />
+    <meta name="theme-color" content="#f3f2ee" />
+    <script>
+      (function () {
+        var theme = 'light';
+        try {
+          var stored = localStorage.getItem('miles-theme');
+          theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.headerInk = Math.random() < 0.5 ? 'red' : 'green';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#141413' : '#f3f2ee');
+      })();
+    </script>
+    <meta property="og:title" content="AP Automation: GL coding for invoice lines — Miles Waite - Evals" />
+    <meta
+      property="og:description"
+      content="A governed, model-agnostic agentic system that suggests general-ledger (GL) coding for accounts-payable invoice lines. It auto-posts a coding only when several independent checks agree; everything else is routed to human review. Every decision is written to a hash-chained, tamper-evident audit trail."
+    />
+    <meta property="og:type" content="article" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="AP Automation: GL coding for invoice lines — Miles Waite - Evals" />
+    <meta
+      name="twitter:description"
+      content="A governed, model-agnostic agentic system that suggests general-ledger (GL) coding for accounts-payable invoice lines. It auto-posts a coding only when several independent checks agree; everything else is routed to human review. Every decision is written to a hash-chained, tamper-evident audit trail."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath d='M6 24c5-10 15-10 20 0' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M8 21c4-8 12-8 16 0' fill='none' stroke='%23ff0000' stroke-width='1.5'/%3E%3Cpath d='M10 18c3-6 9-6 12 0' fill='none' stroke='%2300ff00' stroke-width='1.5'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme">D</button>
+    <script>
+      (function () {
+        var button = document.querySelector('[data-theme-toggle]');
+        var dark = document.documentElement.dataset.theme === 'dark';
+        button.textContent = dark ? 'L' : 'D';
+        button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      })();
+    </script>
+    <div class="shell article-shell">
+      <header class="site-header">
+        <p class="brand">Miles Waite</p>
+        <nav class="site-nav" aria-label="Primary">
+          <a class="link" href="/">Home</a>
+          <a class="link" href="/projects/ap-automation/" aria-current="page">AP Automation</a>
+        </nav>
+      </header>
+      <main>
+        <p class="return">
+          <a class="link" href="/#projects">Back to projects</a>
+        </p>
+        <article class="article">
+<h1>AP Automation: GL coding for invoice lines</h1>
+<p><em>Last updated 29 November 2026. Evaluated on public data only.</em></p>
+<h2>What it does</h2>
+<p>A governed, model-agnostic agentic system that suggests general-ledger (GL) coding for accounts-payable invoice lines. It auto-posts a coding only when several independent checks agree; everything else is routed to human review. Every decision is written to a hash-chained, tamper-evident audit trail.</p>
+<p><strong>Stack:</strong> Python, FastAPI, Pydantic, Qdrant (hybrid dense + BM25 retrieval with reranking), Postgres, AWS (Terraform, Bedrock in-region), Langfuse, RAGAS, GitHub Actions CI with Gitleaks, Semgrep, Bandit and pip-audit.</p>
+<h2>How it&#39;s tested</h2>
+<p><strong>Data.</strong> Spend lines from the City of Los Angeles Checkbook (public), split into a development set and a locked holdout. The eval harness refuses to touch the holdout, and leakage tests guard the split.</p>
+<p><strong>Offline decision gate (every pull request).</strong> Runs all 4,449 development questions with a deterministic stand-in embedder, so it is free and exactly reproducible. Results must match a committed baseline exactly (auto-post count, correctness, precision) or CI fails.</p>
+<p><strong>RAGAS diagnostic.</strong> A fixed 300-line development sample (seed 20260121) run against the live decision endpoint, reporting faithfulness, response relevancy, context precision and context recall with 95% confidence intervals. It is diagnostic, not a pass/fail gate, by design. Reports are written atomically, incomplete runs are marked partial, and running out of API credit fails loudly rather than producing bad numbers.</p>
+<p><strong>Other tests.</strong> About 590 unit and integration tests across contracts, retrieval, middleware, evals and infrastructure, plus security scanning in CI.</p>
+<h2>Results</h2>
+<p><strong>Offline decision gate (29 Nov 2026)</strong></p>
+<table class="agent-table"><thead><tr><th scope="col">Lines</th><th scope="col">Auto-posted</th><th scope="col">Correct</th><th scope="col">Incorrect</th><th scope="col">Precision</th><th scope="col">To human review</th></tr></thead><tbody><tr><td>4,449</td><td>758</td><td>752</td><td>6</td><td>0.9921</td><td>3,691</td></tr></tbody></table>
+<p><strong>RAGAS (300-line sample)</strong></p>
+<table class="agent-table"><thead><tr><th scope="col">Metric</th><th scope="col">First run</th><th scope="col">Baseline (28 Nov 2026)</th><th scope="col">95% CI (baseline)</th></tr></thead><tbody><tr><td>Faithfulness</td><td>0.515</td><td>0.941</td><td>0.929–0.952</td></tr><tr><td>Response relevancy</td><td>0.527</td><td>0.646</td><td>0.641–0.651</td></tr><tr><td>Context precision</td><td>0.862</td><td>0.875</td><td>0.852–0.897</td></tr><tr><td>Context recall</td><td>0.366</td><td>0.807</td><td>0.772–0.841</td></tr></tbody></table>
+<p>With gates switched off, 3 lines in the sample were wrongly auto-posted: 2 look like labelling errors in the source data, 1 is a genuine retrieval miss.</p>
+<h2>Limitations</h2>
+<ul>
+<li>Response relevancy (0.646) is the weakest metric.</li>
+<li>Part of the jump from the first run to the baseline came from a revised judge-facing answer/reference prompt, so the recall gain shouldn&#39;t be read as purely a retrieval improvement until the two are separated.</li>
+<li>All results are on public data. There is no live or shadow-mode evidence yet; shadow mode (scoring live decisions against human outcomes without writing anything back) is in progress.</li>
+<li>The offline gate uses a stand-in embedder, so it tests decision logic and regressions, not embedding quality.</li>
+<li>RAGAS uses an LLM as judge, so its scores are indicative rather than definitive.</li>
+<li>Not built yet: ERP posting, authentication and multi-tenancy, LangGraph orchestration, and a reviewer UI.</li>
+</ul>
+          <p class="closing-link">
+            <a class="link" href="/#projects">Back to projects</a>
+          </p>
+        </article>
+      </main>
+    </div>
+    <script type="module" src="/src/case-study.ts"></script>
+  </body>
+</html>
