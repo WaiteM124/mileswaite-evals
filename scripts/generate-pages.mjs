@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
@@ -33,44 +33,52 @@ function escapeHtml(value) {
 function plainText(markdown) {
   return markdown
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/[*_`]/g, '')
+    .replace(/[*`]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function navLabel(title) {
-  const colon = title.indexOf(':');
-  return (colon === -1 ? title : title.slice(0, colon)).trim();
+const METHODOLOGY_SOURCE = 'evaluation-methodology.md';
+const METHODOLOGY_HREF = '/methodology/';
+const PLAN_PDF = {
+  slug: 'ap-open-model-plan',
+  href: '/ap-open-model-plan.pdf',
+};
+
+export function createMarked({ externalHint }) {
+  const instance = new Marked({ gfm: true, async: false });
+  instance.use({
+    renderer: {
+      table(token) {
+        const header = token.header
+          .map((cell) => `<th scope="col">${this.parser.parseInline(cell.tokens)}</th>`)
+          .join('');
+        const body = token.rows
+          .map((row) => {
+            const cells = row
+              .map((cell) => `<td>${this.parser.parseInline(cell.tokens)}</td>`)
+              .join('');
+            return `<tr>${cells}</tr>`;
+          })
+          .join('');
+        return `<table class="agent-table"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>\n`;
+      },
+      link(token) {
+        const text = this.parser.parseInline(token.tokens);
+        const href = escapeHtml(token.href ?? '');
+        const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
+        if (!externalHint) return `<a href="${href}"${title}>${text}</a>`;
+        const external = /^https?:/i.test(token.href ?? '');
+        const extra = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+        const hint = external ? '<span class="sr-only"> (opens in a new tab)</span>' : '';
+        return `<a class="link" href="${href}"${title}${extra}>${text}${hint}</a>`;
+      },
+    },
+  });
+  return instance;
 }
 
-const marked = new Marked({ gfm: true, async: false });
-marked.use({
-  renderer: {
-    table(token) {
-      const header = token.header
-        .map((cell) => `<th scope="col">${this.parser.parseInline(cell.tokens)}</th>`)
-        .join('');
-      const body = token.rows
-        .map((row) => {
-          const cells = row
-            .map((cell) => `<td>${this.parser.parseInline(cell.tokens)}</td>`)
-            .join('');
-          return `<tr>${cells}</tr>`;
-        })
-        .join('');
-      return `<table class="agent-table"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>\n`;
-    },
-    link(token) {
-      const text = this.parser.parseInline(token.tokens);
-      const href = escapeHtml(token.href ?? '');
-      const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
-      const external = /^https?:/i.test(token.href ?? '');
-      const extra = external ? ' target="_blank" rel="noopener noreferrer"' : '';
-      const hint = external ? '<span class="sr-only"> (opens in a new tab)</span>' : '';
-      return `<a class="link" href="${href}"${title}${extra}>${text}${hint}</a>`;
-    },
-  },
-});
+const marked = createMarked({ externalHint: true });
 
 function decodeHtml(value) {
   return value
@@ -81,8 +89,17 @@ function decodeHtml(value) {
     .replaceAll('&#39;', "'");
 }
 
+function markdownToVisible(chunk) {
+  return chunk
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function visibleText(html) {
-  return decodeHtml(html.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const withoutHints = html.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '');
+  return decodeHtml(withoutHints.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 }
 
 function assertRendered(file, markdown, html) {
@@ -92,16 +109,54 @@ function assertRendered(file, markdown, html) {
     if (!trimmed) continue;
     if (/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(trimmed)) continue;
     if (trimmed.startsWith('|')) {
-      for (const cell of trimmed.split('|').map((cell) => cell.trim()).filter(Boolean)) {
+      for (const cell of trimmed.split('|').map((cell) => markdownToVisible(cell)).filter(Boolean)) {
         if (!text.includes(cell)) throw new Error(`${file}: rendered page is missing table cell "${cell}"`);
       }
       continue;
     }
     let chunk = trimmed.replace(/^#+\s+/, '');
     if (chunk.startsWith('- ')) chunk = chunk.slice(2);
-    chunk = chunk.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+    chunk = markdownToVisible(chunk);
     if (chunk && !text.includes(chunk)) throw new Error(`${file}: rendered page is missing "${chunk}"`);
   }
+}
+
+function hasSection(markdown, section) {
+  return new RegExp(`^## ${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(markdown);
+}
+
+function shortLabel(title) {
+  const colon = title.indexOf(':');
+  return (colon === -1 ? title : title.slice(0, colon)).trim();
+}
+
+function firstProseParagraph(markdown) {
+  const withoutTitle = markdown.replace(/^# .+(?:\r?\n)+/, '');
+  const blocks = withoutTitle.split(/\n\s*\n/).map((block) => block.trim());
+  for (const block of blocks) {
+    const prose = block
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#') && !line.startsWith('|') && !line.startsWith('- '))
+      .join(' ')
+      .trim();
+    if (!prose || /^\*[^*]+\*$/.test(prose)) continue;
+    return prose;
+  }
+  return '';
+}
+
+function kicker(markdown) {
+  const match = markdown.match(/^\*([^*]+)\*\s*$/m);
+  return match ? match[1].trim() : '';
+}
+
+function renderMarkdown(file, markdown) {
+  const rendered = marked.parse(markdown);
+  if (typeof rendered !== 'string') throw new Error(`${file}: markdown renderer returned a non-string`);
+  const html = rendered.trim();
+  assertRendered(file, markdown, html);
+  return html;
 }
 
 function parseProject(filePath) {
@@ -116,23 +171,98 @@ function parseProject(filePath) {
   if ((markdown.match(/^# /gm) ?? []).length !== 1) {
     throw new Error(`${slug}.md: use exactly one h1`);
   }
-  for (const section of REQUIRED_SECTIONS) {
-    if (!new RegExp(`^## ${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(markdown)) {
-      throw new Error(`${slug}.md: missing section "## ${section}"`);
+  const looksStandard = ['What it does', "How it's tested", 'Results'].some((section) =>
+    hasSection(markdown, section),
+  );
+  if (looksStandard) {
+    for (const section of REQUIRED_SECTIONS) {
+      if (!hasSection(markdown, section)) throw new Error(`${slug}.md: missing section "## ${section}"`);
     }
   }
-  const after = markdown.split(/^## What it does$/m)[1] ?? '';
-  const paragraph = after
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .find((block) => block && !block.startsWith('#') && !block.startsWith('|') && !block.startsWith('-'));
-  if (!paragraph) throw new Error(`${slug}.md: "## What it does" needs an opening paragraph`);
+  const standard = looksStandard;
+  const paragraph = standard
+    ? (markdown.split(/^## What it does$/m)[1] ?? '')
+        .split(/\n\s*\n/)
+        .map((block) => block.trim())
+        .find((block) => block && !block.startsWith('#') && !block.startsWith('|') && !block.startsWith('-'))
+    : firstProseParagraph(markdown);
+  if (!paragraph) {
+    throw new Error(
+      standard
+        ? `${slug}.md: "## What it does" needs an opening paragraph`
+        : `${slug}.md: needs an opening paragraph`,
+    );
+  }
 
-  const rendered = marked.parse(markdown);
-  if (typeof rendered !== 'string') throw new Error(`${slug}.md: markdown renderer returned a non-string`);
-  const html = rendered.trim();
-  assertRendered(`${slug}.md`, markdown, html);
-  return { slug, title, summary: plainText(paragraph), html };
+  const html = renderMarkdown(`${slug}.md`, markdown);
+  return { slug, title, summary: plainText(paragraph), html, standard, related: [], parent: null };
+}
+
+function linkRelated(projects) {
+  const standard = projects.filter((project) => project.standard);
+  for (const project of projects) {
+    if (project.standard) continue;
+    const parent = standard.find((item) => shortLabel(item.title) === shortLabel(project.title));
+    if (!parent) continue;
+    project.parent = parent;
+    parent.related.push(project);
+  }
+}
+
+function navLabel(project, projects) {
+  const label = shortLabel(project.title);
+  const shared = projects.filter((item) => shortLabel(item.title) === label);
+  if (shared.length < 2 || project.standard) return label;
+  const colon = project.title.indexOf(':');
+  return colon === -1 ? project.title : project.title.slice(colon + 1).trim();
+}
+
+function projectAnchor(project, projects) {
+  return `<a class="link" href="/projects/${project.slug}/">${escapeHtml(navLabel(project, projects))}</a>`;
+}
+
+function insertAfterDateLine(html, block) {
+  const match = html.match(/<p><em>[\s\S]*?<\/em><\/p>/);
+  if (!match) return null;
+  const at = match.index + match[0].length;
+  return `${html.slice(0, at)}\n${block}${html.slice(at)}`;
+}
+
+function withPageExtras(project, projects) {
+  const extras = [];
+  if (project.slug === PLAN_PDF.slug) {
+    extras.push(
+      `<p class="download-pdf"><a class="link" href="${PLAN_PDF.href}">Download PDF</a></p>`,
+    );
+  }
+  const related = [];
+  if (project.parent) related.push(projectAnchor(project.parent, projects));
+  for (const item of project.related) related.push(projectAnchor(item, projects));
+  if (related.length) extras.push(`<p class="related">Related: ${related.join(', ')}</p>`);
+  if (!extras.length) return project.html;
+  const html = insertAfterDateLine(project.html, extras.join('\n'));
+  if (!html) throw new Error(`${project.slug}.md: expected an italic date line`);
+  return html;
+}
+
+function loadMethodology() {
+  const filePath = join(root, METHODOLOGY_SOURCE);
+  const markdown = readFileSync(filePath, 'utf8');
+  const titleLine = markdown.match(/^# (.+)$/m);
+  if (!titleLine) throw new Error(`${METHODOLOGY_SOURCE}: add a single "# Title" heading`);
+  const title = titleLine[1].trim();
+  if ((markdown.match(/^# /gm) ?? []).length !== 1) {
+    throw new Error(`${METHODOLOGY_SOURCE}: use exactly one h1`);
+  }
+  const description = kicker(markdown) || plainText(firstProseParagraph(markdown));
+  if (!description) throw new Error(`${METHODOLOGY_SOURCE}: needs an opening paragraph`);
+  return {
+    title,
+    nav: title,
+    href: METHODOLOGY_HREF,
+    description,
+    html: renderMarkdown(METHODOLOGY_SOURCE, markdown),
+  };
 }
 
 function loadProjects() {
@@ -215,13 +345,14 @@ function themeButton() {
     </script>`;
 }
 
-function siteHeader(projects, currentSlug) {
+function siteHeader(projects, current, methodology) {
   const links = [
-    `<a class="link" href="/"${currentSlug ? '' : ' aria-current="page"'}>Home</a>`,
+    `<a class="link" href="/"${current === 'home' ? ' aria-current="page"' : ''}>Home</a>`,
     ...projects.map((project) => {
-      const current = project.slug === currentSlug ? ' aria-current="page"' : '';
-      return `<a class="link" href="/projects/${project.slug}/"${current}>${escapeHtml(navLabel(project.title))}</a>`;
+      const active = current === project.slug ? ' aria-current="page"' : '';
+      return `<a class="link" href="/projects/${project.slug}/"${active}>${escapeHtml(navLabel(project, projects))}</a>`;
     }),
+    `<a class="link" href="${methodology.href}"${current === 'methodology' ? ' aria-current="page"' : ''}>${escapeHtml(methodology.nav)}</a>`,
   ];
   return `      <header class="site-header">
         <p class="brand">Miles Waite</p>
@@ -236,17 +367,18 @@ function documentPage({
   description,
   ogType,
   shellClass,
-  currentSlug,
+  current,
   projects,
+  methodology,
   main,
   script = '/src/case-study.ts',
 }) {
-  return `<!-- Generated from projects/*.md by scripts/generate-pages.mjs. Do not edit by hand. -->
+  return `<!-- Generated by scripts/generate-pages.mjs. Do not edit by hand. -->
 ${head({ title, description, ogType })}
   <body>
 ${themeButton()}
     <div class="${shellClass}">
-${siteHeader(projects, currentSlug)}
+${siteHeader(projects, current, methodology)}
       <main>
 ${main}
       </main>
@@ -257,7 +389,7 @@ ${main}
 `;
 }
 
-function homePage(projects) {
+function homePage(projects, methodology) {
   const items = projects
     .map(
       (project) => `          <article class="work-item">
@@ -297,20 +429,21 @@ ${items}
     description: INTRO,
     ogType: 'website',
     shellClass: 'shell',
-    currentSlug: '',
+    current: 'home',
     projects,
+    methodology,
     main,
     script: '/src/home.ts',
   });
 }
 
-function projectPage(project, projects) {
+function projectPage(project, projects, methodology) {
   const title = `${project.title} — ${SITE_TITLE}`;
   const main = `        <p class="return">
           <a class="link" href="/#projects">Back to projects</a>
         </p>
         <article class="article">
-${project.html}
+${withPageExtras(project, projects)}
           <p class="closing-link">
             <a class="link" href="/#projects">Back to projects</a>
           </p>
@@ -320,27 +453,61 @@ ${project.html}
     description: project.summary,
     ogType: 'article',
     shellClass: 'shell article-shell',
-    currentSlug: project.slug,
+    current: project.slug,
     projects,
+    methodology,
+    main,
+  });
+}
+
+function methodologyPage(methodology, projects) {
+  const title = `${methodology.title} — ${SITE_TITLE}`;
+  const main = `        <p class="return">
+          <a class="link" href="/">Home</a>
+        </p>
+        <article class="article">
+${methodology.html}
+          <p class="closing-link">
+            <a class="link" href="/">Home</a>
+          </p>
+        </article>`;
+  return documentPage({
+    title,
+    description: methodology.description,
+    ogType: 'article',
+    shellClass: 'shell article-shell',
+    current: 'methodology',
+    projects,
+    methodology,
     main,
   });
 }
 
 function generatePages() {
   const projects = loadProjects();
+  linkRelated(projects);
+  const methodology = loadMethodology();
   removeStale(new Set(projects.map((project) => project.slug)));
-  writeFileSync(join(root, 'index.html'), homePage(projects));
+  writeFileSync(join(root, 'index.html'), homePage(projects, methodology));
   for (const project of projects) {
     const dir = join(projectsDir, project.slug);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'index.html'), projectPage(project, projects));
+    writeFileSync(join(dir, 'index.html'), projectPage(project, projects, methodology));
   }
-  console.log(`Generated home and ${projects.length} project page${projects.length === 1 ? '' : 's'}.`);
+  const methodologyDir = join(root, 'methodology');
+  mkdirSync(methodologyDir, { recursive: true });
+  writeFileSync(join(methodologyDir, 'index.html'), methodologyPage(methodology, projects));
+  console.log(
+    `Generated home, ${projects.length} project page${projects.length === 1 ? '' : 's'}, and methodology.`,
+  );
 }
 
-try {
-  generatePages();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
+const isDirect = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirect) {
+  try {
+    generatePages();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
 }

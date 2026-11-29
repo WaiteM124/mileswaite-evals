@@ -46,3 +46,11 @@ Keep the repository public-safe. Do not add links to private repositories, clien
 ## Checks
 
 CI confirms the committed HTML matches `npm run generate`, then builds, validates HTML, and checks links. It does not deploy.
+
+## Pages on this site
+
+`projects/rag-platform.md` is the RAG platform evaluation. Edit the markdown, then regenerate. Do not hand-edit the generated HTML.
+
+A project file that does not use the four standard sections is still published. When the title before the colon matches a standard project, the generator lists it beside that project: next in the navigation and on the home page, and as a related link on both pages. `projects/ap-open-model-plan.md` is the open-weight model plan for AP Automation. Its printable file is `public/ap-open-model-plan.pdf`, linked from the plan page. Regenerate the PDF with `node scripts/print-open-model-plan.mjs`. That step uses Playwright against the installed Chrome and is not an npm dependency.
+
+`evaluation-methodology.md` generates `/methodology/` and an "Evaluation Methodology" item in the top navigation. It is not a project card. The home page hero and cylinder are unchanged by adding pages.
