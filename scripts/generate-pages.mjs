@@ -9,6 +9,13 @@ const projectsDir = join(root, 'projects');
 const SITE_TITLE = 'Miles Waite - Evals';
 const INTRO =
   "Published evaluation methods, results, and known weak spots for Miles Waite's AI projects.";
+const HERO_TAGLINE =
+  'Building governed, evaluation-driven AI systems that reason over live enterprise data and take real actions under auditable human control.';
+const ENGINEERING = [
+  'Twenty years of enterprise risk architecture and real-time systems now extend into current production AI work.',
+  'Floating maxima under opacity is a conceptual stress-testing approach.',
+  'Robust systems resist stress. Antifragile systems use evidence from stress and failure to strengthen evaluations, controls, and recovery paths through human engineering. Opacity means incomplete knowledge of future conditions rather than hidden system behaviour.',
+];
 
 const REQUIRED_SECTIONS = ['What it does', "How it's tested", 'Results', 'Limitations'];
 
@@ -224,7 +231,16 @@ function siteHeader(projects, currentSlug) {
       </header>`;
 }
 
-function documentPage({ title, description, ogType, shellClass, currentSlug, projects, main }) {
+function documentPage({
+  title,
+  description,
+  ogType,
+  shellClass,
+  currentSlug,
+  projects,
+  main,
+  script = '/src/case-study.ts',
+}) {
   return `<!-- Generated from projects/*.md by scripts/generate-pages.mjs. Do not edit by hand. -->
 ${head({ title, description, ogType })}
   <body>
@@ -235,7 +251,7 @@ ${siteHeader(projects, currentSlug)}
 ${main}
       </main>
     </div>
-    <script type="module" src="/src/case-study.ts"></script>
+    <script type="module" src="${script}"></script>
   </body>
 </html>
 `;
@@ -251,10 +267,24 @@ function homePage(projects) {
           </article>`,
     )
     .join('\n');
+  const engineering = ENGINEERING.map((paragraph) => `            <p>${escapeHtml(paragraph)}</p>`).join('\n');
   const main = `        <section class="hero" aria-labelledby="hero-name">
+          <div class="hero-visual" data-hero="" aria-hidden="true"></div>
           <h1 id="hero-name">Miles Waite</h1>
-          <p class="role">Evals</p>
-          <p class="intro">${escapeHtml(INTRO)}</p>
+          <p class="role">Distinguished Frontier Engineer</p>
+          <p class="intro">${escapeHtml(HERO_TAGLINE)}</p>
+          <a class="link cta" href="https://ai.mileswaite.net/#work" target="_blank" rel="noopener noreferrer">View selected work<span class="sr-only"> (opens in a new tab)</span></a>
+        </section>
+        <section class="section" id="engineering" aria-labelledby="engineering-heading">
+          <h2 id="engineering-heading">Engineering context</h2>
+          <div class="engineering-copy">
+${engineering}
+          </div>
+        </section>
+        <section class="section" aria-label="Evals">
+          <div class="engineering-copy">
+            <p>${escapeHtml(INTRO)}</p>
+          </div>
         </section>
         <section class="section" id="projects" aria-labelledby="projects-heading">
           <h2 id="projects-heading">Projects</h2>
@@ -270,6 +300,7 @@ ${items}
     currentSlug: '',
     projects,
     main,
+    script: '/src/home.ts',
   });
 }
 

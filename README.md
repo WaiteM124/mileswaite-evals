@@ -2,7 +2,7 @@
 
 Published evaluation methods, results, and known weak spots for Miles Waite's AI projects.
 
-The site is a Vite multi-page app. Layout, header, theme toggle, scroll progress, and styles are the public profile shell from [mileswaite-profile](https://github.com/WaiteM124/mileswaite-profile), which powers ai.mileswaite.net. Profile copy, selected work, case studies, contact details, images, and the cylinder hero are not part of this site. `src/style.css` is unchanged.
+The site is a Vite multi-page app. Layout, header, theme toggle, scroll progress, styles, and the homepage cylinder are the public profile shell from [mileswaite-profile](https://github.com/WaiteM124/mileswaite-profile), which powers ai.mileswaite.net. The cylinder code, animation, and styling match that site. The hero and engineering-context wording match it too. The evals intro and project list follow that block. Selected work, case studies, contact details, and images are not part of this site. `src/style.css` is unchanged.
 
 This repository does not set a custom domain, CNAME, or deploy target. Nothing here points the site at a host.
 
