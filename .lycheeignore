@@ -1,0 +1,5 @@
+# URL patterns excluded from lychee (regex, one per line).
+
+# Decorative / non-HTTP
+^data:
+^mailto:

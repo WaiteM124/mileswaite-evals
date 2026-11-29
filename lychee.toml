@@ -1,0 +1,31 @@
+# Broken-link checker for PR CI.
+# This site has no custom domain and no deploy config.
+
+#############################  Display  #############################
+
+verbose = "info"
+no_progress = true
+
+#############################  Runtime  #############################
+
+max_concurrency = 8
+timeout = 20
+max_redirects = 5
+
+#############################  Requests  #############################
+
+user_agent = "Mozilla/5.0 (compatible; mileswaite-evals-ci/1.0; +https://github.com/WaiteM124/mileswaite-evals)"
+accept = ["200", "206", "429"]
+scheme = ["https", "http"]
+method = "get"
+
+#############################  Extraction  #############################
+
+include_verbatim = false
+
+#############################  Exclusions  #############################
+
+exclude_path = [
+  "node_modules",
+  "dist",
+]
