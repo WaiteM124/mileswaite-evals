@@ -394,7 +394,7 @@ function homePage(projects) {
   const main = `        <section class="hero" aria-labelledby="hero-name">
           <div class="hero-visual" data-hero="" aria-hidden="true"></div>
           <h1 id="hero-name">Miles Waite</h1>
-          <p class="role">Distinguished Frontier Engineer</p>
+          <p class="role">AI Engineer &amp; Systems Architect</p>
           <p class="intro">${escapeHtml(HERO_TAGLINE)}</p>
           <a class="link cta" href="https://ai.mileswaite.net/#work" target="_blank" rel="noopener noreferrer">View selected work<span class="sr-only"> (opens in a new tab)</span></a>
         </section>
