@@ -73,7 +73,7 @@
 <h1>AP Automation: Open-Weight Model Evaluation Plan</h1>
 <p><em>Last updated 29 November 2026. Plan; results pending.</em></p>
 <p class="download-pdf"><a class="link" href="/ap-open-model-plan.pdf">Download PDF</a></p>
-<p class="related">Related: <a class="link" href="/projects/ap-automation/">AP Automation</a></p>
+<p class="related">Related: <a class="link" href="/projects/ap-automation/">AP Automation</a>, <a class="link" href="/projects/ap-gl-embedding-finetuning/">GL Embedding Fine-Tuning (Stage 1)</a></p>
 <h2>Purpose and scope</h2>
 <p>This page is an evaluation plan, not a results report. It records the open-weight models shortlisted for each stage of the accounts-payable (AP) automation pipeline, the licence and hardware constraints that apply, and the tests each candidate is required to pass before it can replace the incumbent. The source shortlist was checked on 26 November 2026. Licences and parameter sizes were taken from the Hugging Face Hub API on that date. No comparison against the incumbent has been run yet; every stage is pending.</p>
 <p>The pipeline is the governed AP system documented on this site: it suggests general-ledger (GL) coding for invoice lines, auto-posts a coding only when several independent checks agree, and routes everything else to human review. The incumbent language model is a managed proprietary model. Open-weight candidates are evaluated stage by stage. A candidate is adopted only after it passes the evaluation gate for that stage, with the result tied to an exact model version. The language model explains and resolves conflicts between cited evidence; it never decides posting. Posting decisions remain with the decision engine.</p>
