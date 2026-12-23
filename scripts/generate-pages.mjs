@@ -32,6 +32,7 @@ function escapeHtml(value) {
 
 function plainText(markdown) {
   return markdown
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*`]/g, '')
     .replace(/\s+/g, ' ')
@@ -73,6 +74,12 @@ export function createMarked({ externalHint }) {
         const hint = external ? '<span class="sr-only"> (opens in a new tab)</span>' : '';
         return `<a class="link" href="${href}"${title}${extra}>${text}${hint}</a>`;
       },
+      image(token) {
+        const href = escapeHtml(token.href ?? '');
+        const alt = escapeHtml(token.text ?? '');
+        const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
+        return `<img src="${href}" alt="${alt}"${title} />`;
+      },
     },
   });
   return instance;
@@ -91,6 +98,7 @@ function decodeHtml(value) {
 
 function markdownToVisible(chunk) {
   return chunk
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*`]/g, '')
     .replace(/\s+/g, ' ')
@@ -99,7 +107,11 @@ function markdownToVisible(chunk) {
 
 function visibleText(html) {
   const withoutHints = html.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '');
-  return decodeHtml(withoutHints.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+  const withAlts = withoutHints.replace(/<img\b([^>]*)>/gi, (_, attrs) => {
+    const alt = attrs.match(/\balt="([^"]*)"/i);
+    return alt ? ` ${alt[1]} ` : ' ';
+  });
+  return decodeHtml(withAlts.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 }
 
 function assertRendered(file, markdown, html) {
@@ -198,21 +210,41 @@ function parseProject(filePath) {
   return { slug, title, summary: plainText(paragraph), html, standard, related: [], parent: null };
 }
 
+function canonicalProject(group) {
+  return group.find((item) => item.standard) ?? group[0];
+}
+
 function linkRelated(projects) {
-  const standard = projects.filter((project) => project.standard);
+  const groups = new Map();
   for (const project of projects) {
-    if (project.standard) continue;
-    const parent = standard.find((item) => shortLabel(item.title) === shortLabel(project.title));
-    if (!parent) continue;
-    project.parent = parent;
-    parent.related.push(project);
+    project.parent = null;
+    project.related = [];
+    const label = shortLabel(project.title);
+    const group = groups.get(label) ?? [];
+    group.push(project);
+    groups.set(label, group);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const parent = canonicalProject(group);
+    for (const project of group) {
+      if (project.slug === parent.slug) {
+        project.related = group.filter((item) => item.slug !== parent.slug);
+      } else {
+        project.parent = parent;
+        project.related = group.filter(
+          (item) => item.slug !== project.slug && item.slug !== parent.slug,
+        );
+      }
+    }
   }
 }
 
 function navLabel(project, projects) {
   const label = shortLabel(project.title);
   const shared = projects.filter((item) => shortLabel(item.title) === label);
-  if (shared.length < 2 || project.standard) return label;
+  if (shared.length < 2) return label;
+  if (project.slug === canonicalProject(shared).slug) return label;
   const colon = project.title.indexOf(':');
   return colon === -1 ? project.title : project.title.slice(colon + 1).trim();
 }
