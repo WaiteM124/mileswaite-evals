@@ -33,3 +33,4 @@ Some scores are graded by a language model. Where possible the judge comes from 
 - Results from test databases or synthetic stand-ins are labelled as such and never presented as live performance.
 - If a result doesn't exist yet, the page says "pending" rather than showing a placeholder.
 - All evaluation uses public or openly licensed data. No client data appears on this site.
+- Statistical acceptance methods for LLM sign-off, including Wilson intervals, sample-size planning, pass/fail/inconclusive gates and paired McNemar comparisons, are documented on the [setec-evals](/projects/setec-evals/) page.
